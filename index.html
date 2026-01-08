@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Zakat Ledger Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Arabic:wght@400;700&display=swap');
+        
+        :root { --main-font: 'Inter', sans-serif; }
+        [lang="ar"] { --main-font: 'Noto Sans Arabic', sans-serif; direction: rtl; }
+
+        body { font-family: var(--main-font); background-color: #f8fafc; color: #1e293b; transition: all 0.3s ease; }
+        .glass-card {
+            background: rgba(255, 255, 255, 1);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        }
+        .input-focus { outline: none; transition: all 0.2s; }
+        .input-focus:focus { border-color: #10b981; ring: 2px; ring-color: #10b981; }
+        
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #cbd5e1; transition: .4s; border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+            background-color: white; transition: .4s; border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #10b981; }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        details > summary { list-style: none; }
+        details > summary::-webkit-details-marker { display: none; }
+    </style>
+</head>
+<body class="min-h-screen py-10 px-4" id="bodyRoot">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header & Language Switcher -->
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-end mb-10 gap-6">
+            <div>
+                <div class="flex gap-2 mb-2">
+                    <button onclick="setLanguage('en')" class="px-3 py-1 text-[10px] font-bold rounded-lg border border-slate-200 bg-white hover:bg-slate-50">EN</button>
+                    <button onclick="setLanguage('ar')" class="px-3 py-1 text-[10px] font-bold rounded-lg border border-slate-200 bg-white hover:bg-slate-50">العربية</button>
+                    <button onclick="setLanguage('fr')" class="px-3 py-1 text-[10px] font-bold rounded-lg border border-slate-200 bg-white hover:bg-slate-50">FR</button>
+                </div>
+                <h1 class="text-4xl font-black text-slate-900 tracking-tight" id="ui-title">Universal Zakat Ledger <span class="text-emerald-600">Pro</span></h1>
+                <p class="text-slate-500 mt-1" id="ui-subtitle">Multi-mazhab portfolio auditing with historical market data.</p>
+            </div>
+            <div id="rateBadge" class="bg-emerald-50 px-4 py-2 rounded-full border border-emerald-100 flex items-center gap-2">
+                <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                <span id="rateLabel" class="text-xs font-bold text-emerald-700 uppercase tracking-widest">Solar Rate: 2.577% Applied</span>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
+            <!-- Sidebar -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="glass-card rounded-3xl p-6">
+                    <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest mb-4 flex items-center gap-2" id="ui-addAsset">
+                        Add Asset
+                    </h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-name">Asset Name</label>
+                            <input type="text" id="assetLabel" placeholder="..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm input-focus">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-cat">Category</label>
+                                <select id="assetType" onchange="updateUnits()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm input-focus">
+                                    <option value="cash" id="opt-cash">Cash</option>
+                                    <option value="stocks" id="opt-stocks">Stocks</option>
+                                    <option value="gold" id="opt-gold">Gold</option>
+                                    <option value="silver" id="opt-silver">Silver</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label id="weightLabel" class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Amount</label>
+                                <input type="number" id="amount" value="5000" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold input-focus">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-year">Acquisition Year</label>
+                            <input type="number" id="purchaseYear" value="2020" min="1996" max="2026" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm input-focus">
+                        </div>
+                        <button onclick="addAsset()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-emerald-200" id="ui-btn-add">
+                            Add to Portfolio
+                        </button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-6">
+                    <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest mb-4" id="ui-settings">Settings</h3>
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-200">
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-bold text-slate-700 uppercase" id="ui-solar">Solar Calculation</span>
+                                <span class="text-[9px] text-slate-400">2.577% (365 days)</span>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="solarAdjustment" checked onchange="calculateZakat()">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-curr">Currency</label>
+                                <select id="currency" onchange="calculateZakat()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+                                    <option value="USD">USD ($)</option>
+                                    <option value="AUD">AUD ($)</option>
+                                    <option value="GBP">GBP (£)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="CAD">CAD ($)</option>
+                                    <option value="AED">AED (د.إ)</option>
+                                    <option value="SAR">SAR (ر.س)</option>
+                                    <option value="INR">INR (₹)</option>
+                                    <option value="MYR">MYR (RM)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-nisab">Nisab</label>
+                                <select id="nisabChoice" onchange="calculateZakat()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm">
+                                    <option value="silver">Silver (595g)</option>
+                                    <option value="gold">Gold (87g)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1" id="ui-label-debts">Immediate Liabilities</label>
+                            <input type="number" id="liabilities" value="0" oninput="calculateZakat()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold input-focus text-red-500">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Panel -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Portfolio Items -->
+                <div class="glass-card rounded-3xl p-6">
+                    <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest mb-4" id="ui-activeAssets">Active Assets</h3>
+                    <div id="portfolioList" class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        <div class="col-span-full text-center py-6 text-slate-400 text-xs italic">No assets added.</div>
+                    </div>
+                </div>
+
+                <!-- Stats Row -->
+                <div id="statsRow" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="glass-card p-6 rounded-3xl bg-slate-900 text-white border-0 shadow-xl shadow-slate-200">
+                        <p class="text-[10px] uppercase font-bold opacity-60 mb-1" id="ui-stat-debt">Historical Debt</p>
+                        <p class="text-3xl font-black" id="totalZakat">0.00</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl">
+                        <p class="text-[10px] uppercase font-bold text-slate-400 mb-1" id="ui-stat-wealth">Current Wealth</p>
+                        <p class="text-3xl font-black text-slate-900" id="currentValue">0.00</p>
+                    </div>
+                    <div class="glass-card p-6 rounded-3xl">
+                        <p class="text-[10px] uppercase font-bold text-slate-400 mb-1" id="ui-stat-window">Audit window</p>
+                        <p class="text-3xl font-black text-emerald-600" id="totalYears">0 yrs</p>
+                    </div>
+                </div>
+
+                <!-- Ledger Table -->
+                <div id="resultsWrapper" class="hidden glass-card rounded-3xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-100 text-[10px] font-black text-slate-400 uppercase">
+                                    <th class="px-6 py-4" id="th-year">Audit Year</th>
+                                    <th class="px-6 py-4 text-right" id="th-net">Portfolio Net</th>
+                                    <th class="px-6 py-4 text-right" id="th-nisab">Nisab</th>
+                                    <th class="px-6 py-4 text-right" id="th-payable">Payable</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ledgerBody" class="divide-y divide-slate-50 bg-white"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Help & FAQ Section -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-16">
+            <div class="space-y-6">
+                <h2 class="text-2xl font-black text-slate-900 flex items-center gap-3" id="ui-guide-title">
+                    <span class="bg-emerald-100 text-emerald-700 w-8 h-8 rounded-lg flex items-center justify-center text-sm">1</span>
+                    User Guide
+                </h2>
+                <div id="ui-guide-content" class="space-y-4 text-sm text-slate-600">
+                    <!-- Dynamic Guide Content -->
+                </div>
+            </div>
+
+            <div class="space-y-6">
+                <h2 class="text-2xl font-black text-slate-900 flex items-center gap-3" id="ui-faq-title">
+                    <span class="bg-blue-100 text-blue-700 w-8 h-8 rounded-lg flex items-center justify-center text-sm">2</span>
+                    Scholarship & FAQ
+                </h2>
+                <div class="space-y-2" id="ui-faq-container">
+                    <!-- Dynamic FAQ Content -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                title: "Universal Zakat Ledger Pro",
+                subtitle: "Multi-mazhab portfolio auditing with historical market data.",
+                addAsset: "Add Asset",
+                labelName: "Asset Name",
+                labelCat: "Category",
+                labelYear: "Acquisition Year",
+                btnAdd: "Add to Portfolio",
+                settings: "Settings",
+                solar: "Solar Calculation",
+                labelCurr: "Currency",
+                labelNisab: "Nisab",
+                labelDebts: "Immediate Liabilities",
+                activeAssets: "Active Assets",
+                statDebt: "Historical Debt",
+                statWealth: "Current Wealth",
+                statWindow: "Audit Window",
+                thYear: "Year",
+                thNet: "Net Value",
+                thNisab: "Nisab",
+                thPayable: "Payable",
+                cash: "Cash/Savings",
+                stocks: "Stocks/401k",
+                gold: "Gold (24k)",
+                silver: "Silver",
+                guide: [
+                    { t: "Build Portfolio", c: "Add assets with the year you first owned them." },
+                    { t: "Set Nisab", c: "Silver is the recommended minimum for social benefit." },
+                    { t: "Audit", c: "Review years where your wealth exceeded the threshold." }
+                ],
+                faq: [
+                    { t: "2.577% Rate", c: "Adjusts the 2.5% Lunar rate for the longer Solar (Gregorian) year." },
+                    { t: "Maliki View", c: "In the Maliki school, Zakat on trade goods is paid once they are sold, whereas on cash/gold it's paid annually after the Hawl (lunar year)." },
+                    { t: "Stock Proxy", c: "We apply a 25% proxy for long-term investments (Hanafi/Maliki preference) unless trading intent is declared." }
+                ]
+            },
+            ar: {
+                title: "سجل الزكاة العالمي",
+                subtitle: "تدقيق المحفظة متعدد المذاهب مع بيانات السوق التاريخية.",
+                addAsset: "إضافة أصل",
+                labelName: "اسم الأصل",
+                labelCat: "الفئة",
+                labelYear: "سنة التملك",
+                btnAdd: "أضف للمحفظة",
+                settings: "الإعدادات",
+                solar: "الحساب الشمسي",
+                labelCurr: "العملة",
+                labelNisab: "النصاب",
+                labelDebts: "الديون المستحقة",
+                activeAssets: "الأصول الحالية",
+                statDebt: "الديون التاريخية",
+                statWealth: "الثروة الحالية",
+                statWindow: "نافذة التدقيق",
+                thYear: "السنة",
+                thNet: "صافي القيمة",
+                thNisab: "النصاب",
+                thPayable: "المستحق",
+                cash: "نقد/مدخرات",
+                stocks: "أسهم/استثمارات",
+                gold: "ذهب (24 قيراط)",
+                silver: "فضة",
+                guide: [
+                    { t: "بناء المحفظة", c: "أضف أصولك مع تحديد سنة تملكها الأولى." },
+                    { t: "تحديد النصاب", c: "يُنصح بنصاب الفضة لتعظيم نفع الفقراء." },
+                    { t: "التدقيق", c: "راجع السنوات التي تجاوزت فيها ثروتك النصاب." }
+                ],
+                faq: [
+                    { t: "نسبة 2.577%", c: "تعديل لنسبة الـ 2.5% القمرية لتناسب السنة الشمسية الأطول." },
+                    { t: "المذهب المالكي", c: "عند المالكية، زكاة عروض التجارة تُدفع مرة واحدة عند البيع، أما العين (نقد/ذهب) فتجب سنوياً." },
+                    { t: "الأسهم", c: "نطبق نسبة 25% للاستثمارات طويلة الأمد (مفضل عند الحنفية والمالكية)." }
+                ]
+            },
+            fr: {
+                title: "Livre de la Zakat Pro",
+                subtitle: "Audit de portefeuille multi-mazhab avec données historiques.",
+                addAsset: "Ajouter un Actif",
+                labelName: "Nom de l'actif",
+                labelCat: "Catégorie",
+                labelYear: "Année d'acquisition",
+                btnAdd: "Ajouter au Portefeuille",
+                settings: "Réglages",
+                solar: "Calcul Solaire",
+                labelCurr: "Devise",
+                labelNisab: "Nisab",
+                labelDebts: "Dettes Immédiates",
+                activeAssets: "Actifs Actifs",
+                statDebt: "Dette Historique",
+                statWealth: "Richesse Actuelle",
+                statWindow: "Fenêtre d'audit",
+                thYear: "Année",
+                thNet: "Valeur Nette",
+                thNisab: "Nisab",
+                thPayable: "À Payer",
+                cash: "Espèces/Épargne",
+                stocks: "Actions",
+                gold: "Or",
+                silver: "Argent",
+                guide: [
+                    { t: "Portfolio", c: "Ajoutez vos actifs avec l'année d'acquisition." },
+                    { t: "Nisab", c: "Le nisab d'argent est recommandé pour le bénéfice social." },
+                    { t: "Audit", c: "Vérifiez les années où votre richesse a dépassé le seuil." }
+                ],
+                faq: [
+                    { t: "Taux 2.577%", c: "Ajuste le taux lunaire de 2,5% pour l'année solaire." },
+                    { t: "Avis Maliki", c: "Dans l'école Maliki, la Zakat sur le commerce est payée à la vente, tandis que sur l'or/argent, elle est annuelle." },
+                    { t: "Actions", c: "Nous utilisons un proxy de 25% pour les investissements (Hanafi/Maliki)." }
+                ]
+            }
+        };
+
+        const historicalData = {
+            gold: { 1996: 395, 1997: 350, 1998: 290, 1999: 285, 2000: 280, 2001: 270, 2002: 300, 2003: 360, 2004: 410, 2005: 445, 2006: 600, 2007: 690, 2008: 870, 2009: 970, 2010: 1100, 2011: 1570, 2012: 1670, 2013: 1410, 2014: 1260, 2015: 1160, 2016: 1250, 2017: 1260, 2018: 1270, 2019: 1390, 2020: 1770, 2021: 1800, 2022: 1800, 2023: 1940, 2024: 2040, 2025: 2650, 2026: 2720 },
+            silver: { 1996: 5.20, 1997: 4.90, 1998: 5.50, 1999: 5.20, 2000: 5.00, 2001: 4.40, 2002: 4.60, 2003: 4.90, 2004: 6.60, 2005: 7.30, 2006: 11.50, 2007: 13.40, 2008: 15.00, 2009: 14.70, 2010: 20.00, 2011: 35.00, 2012: 31.00, 2013: 24.00, 2014: 19.00, 2015: 16.00, 2016: 17.00, 2017: 17.00, 2018: 15.50, 2019: 16.20, 2020: 20.50, 2021: 25.00, 2022: 21.00, 2023: 23.00, 2024: 24.00, 2025: 31.00, 2026: 32.50 }
+        };
+
+        const currencies = {
+            USD: { rate: 1, locale: 'en-US' },
+            AUD: { rate: 1.54, locale: 'en-AU' },
+            GBP: { rate: 0.79, locale: 'en-GB' },
+            EUR: { rate: 0.92, locale: 'fr-FR' },
+            CAD: { rate: 1.35, locale: 'en-CA' },
+            AED: { rate: 3.67, locale: 'ar-AE' },
+            SAR: { rate: 3.75, locale: 'ar-SA' },
+            INR: { rate: 83.10, locale: 'en-IN' },
+            MYR: { rate: 4.70, locale: 'ms-MY' }
+        };
+
+        const GRAMS_PER_OZ = 28.3495;
+        const OZ_PER_KG = 35.274;
+        const NISAB_GOLD_G = 87.0;
+        const NISAB_SILVER_G = 595.0;
+        const LUNAR_RATE = 0.025;
+        const SOLAR_RATE = 0.02577;
+
+        let portfolio = [];
+        let currentLang = 'en';
+
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.getElementById('bodyRoot').setAttribute('lang', lang);
+            const dict = translations[lang];
+            
+            // Text Content
+            document.getElementById('ui-title').innerHTML = dict.title.replace('Pro', '<span class="text-emerald-600">Pro</span>');
+            document.getElementById('ui-subtitle').textContent = dict.subtitle;
+            document.getElementById('ui-addAsset').textContent = dict.addAsset;
+            document.getElementById('ui-label-name').textContent = dict.labelName;
+            document.getElementById('ui-label-cat').textContent = dict.labelCat;
+            document.getElementById('ui-label-year').textContent = dict.labelYear;
+            document.getElementById('ui-btn-add').textContent = dict.btnAdd;
+            document.getElementById('ui-settings').textContent = dict.settings;
+            document.getElementById('ui-solar').textContent = dict.solar;
+            document.getElementById('ui-label-curr').textContent = dict.labelCurr;
+            document.getElementById('ui-label-nisab').textContent = dict.labelNisab;
+            document.getElementById('ui-label-debts').textContent = dict.labelDebts;
+            document.getElementById('ui-activeAssets').textContent = dict.activeAssets;
+            document.getElementById('ui-stat-debt').textContent = dict.statDebt;
+            document.getElementById('ui-stat-wealth').textContent = dict.statWealth;
+            document.getElementById('ui-stat-window').textContent = dict.statWindow;
+            
+            document.getElementById('th-year').textContent = dict.thYear;
+            document.getElementById('th-net').textContent = dict.thNet;
+            document.getElementById('th-nisab').textContent = dict.thNisab;
+            document.getElementById('th-payable').textContent = dict.thPayable;
+
+            // Options
+            document.getElementById('opt-cash').textContent = dict.cash;
+            document.getElementById('opt-stocks').textContent = dict.stocks;
+            document.getElementById('opt-gold').textContent = dict.gold;
+            document.getElementById('opt-silver').textContent = dict.silver;
+
+            // Guide
+            document.getElementById('ui-guide-title').innerHTML = `<span class="bg-emerald-100 text-emerald-700 w-8 h-8 rounded-lg flex items-center justify-center text-sm">1</span> ${dict.guideTitle || 'Guide'}`;
+            document.getElementById('ui-guide-content').innerHTML = dict.guide.map((item, i) => `
+                <div class="flex gap-4">
+                    <div class="flex-shrink-0 w-6 h-6 rounded-full bg-slate-200 text-[10px] font-bold flex items-center justify-center mt-1">${i+1}</div>
+                    <div><p class="font-bold text-slate-800">${item.t}</p><p class="text-xs text-slate-500">${item.c}</p></div>
+                </div>
+            `).join('');
+
+            // FAQ
+            document.getElementById('ui-faq-container').innerHTML = dict.faq.map((item, i) => `
+                <details class="group glass-card rounded-2xl overflow-hidden" ${i===0 ? 'open' : ''}>
+                    <summary class="p-4 cursor-pointer hover:bg-slate-50 flex justify-between items-center transition-all">
+                        <span class="text-xs font-bold text-slate-700 uppercase">${item.t}</span>
+                        <svg class="w-4 h-4 text-slate-400 group-open:rotate-180 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </summary>
+                    <div class="p-4 pt-0 text-xs text-slate-500 leading-relaxed">${item.c}</div>
+                </details>
+            `).join('');
+
+            updateUnits();
+            calculateZakat();
+        }
+
+        function updateUnits() {
+            const asset = document.getElementById('assetType').value;
+            const label = document.getElementById('weightLabel');
+            const currCode = document.getElementById('currency').value;
+            label.textContent = (asset === 'gold' || asset === 'silver') ? "Weight (kg)" : `Amount (${currCode})`;
+        }
+
+        function addAsset() {
+            const label = document.getElementById('assetLabel').value || "Asset";
+            const type = document.getElementById('assetType').value;
+            const amount = parseFloat(document.getElementById('amount').value) || 0;
+            const year = parseInt(document.getElementById('purchaseYear').value);
+            if (isNaN(year) || year < 1996) return;
+
+            portfolio.push({ id: Date.now(), label, type, amount, acquiredYear: year });
+            document.getElementById('assetLabel').value = '';
+            renderPortfolio();
+            calculateZakat();
+        }
+
+        function removeAsset(id) {
+            portfolio = portfolio.filter(a => a.id !== id);
+            renderPortfolio();
+            calculateZakat();
+        }
+
+        function renderPortfolio() {
+            const list = document.getElementById('portfolioList');
+            if (portfolio.length === 0) {
+                list.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs italic">...</div>`;
+                return;
+            }
+            list.innerHTML = portfolio.map(asset => `
+                <div class="flex items-center justify-between p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <div class="overflow-hidden">
+                        <p class="text-xs font-bold text-slate-900 truncate">${asset.label}</p>
+                        <p class="text-[9px] text-slate-400 uppercase font-medium">${translations[currentLang][asset.type]} • Since ${asset.acquiredYear}</p>
+                    </div>
+                    <button onclick="removeAsset(${asset.id})" class="text-slate-300 hover:text-red-500 p-1 ml-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        function formatCurrency(val, code) {
+            const config = currencies[code] || currencies.USD;
+            return new Intl.NumberFormat(config.locale, {
+                style: 'currency', currency: code, minimumFractionDigits: 0, maximumFractionDigits: 0
+            }).format(val);
+        }
+
+        function calculateZakat() {
+            if (portfolio.length === 0) {
+                document.getElementById('resultsWrapper').classList.add('hidden');
+                document.getElementById('statsRow').classList.add('hidden');
+                return;
+            }
+
+            const currCode = document.getElementById('currency').value;
+            const nisabChoice = document.getElementById('nisabChoice').value;
+            const liabilities = parseFloat(document.getElementById('liabilities').value) || 0;
+            const activeRate = document.getElementById('solarAdjustment').checked ? SOLAR_RATE : LUNAR_RATE;
+            const conv = currencies[currCode].rate;
+
+            document.getElementById('resultsWrapper').classList.remove('hidden');
+            document.getElementById('statsRow').classList.remove('hidden');
+            const ledgerBody = document.getElementById('ledgerBody');
+            ledgerBody.innerHTML = '';
+
+            let totalZakatOwed = 0;
+            const earliestYear = Math.min(...portfolio.map(a => a.acquiredYear));
+            const endYear = 2026;
+
+            for (let year = earliestYear; year <= endYear; year++) {
+                const goldPrice = (historicalData.gold[year] || historicalData.gold[2026]) * conv;
+                const silverPrice = (historicalData.silver[year] || historicalData.silver[2026]) * conv;
+                
+                let yearlyMarketValue = 0;
+                portfolio.forEach(asset => {
+                    if (asset.acquiredYear <= year) {
+                        if (asset.type === 'gold') yearlyMarketValue += (asset.amount * OZ_PER_KG * goldPrice);
+                        else if (asset.type === 'silver') yearlyMarketValue += (asset.amount * OZ_PER_KG * silverPrice);
+                        else if (asset.type === 'stocks') yearlyMarketValue += (asset.amount * 0.25);
+                        else yearlyMarketValue += asset.amount;
+                    }
+                });
+
+                const netValue = Math.max(0, yearlyMarketValue - liabilities);
+                const nisabValue = nisabChoice === 'gold' 
+                    ? (NISAB_GOLD_G / GRAMS_PER_OZ) * goldPrice 
+                    : (NISAB_SILVER_G / GRAMS_PER_OZ) * silverPrice;
+
+                const zakatDue = netValue >= nisabValue ? netValue * activeRate : 0;
+                totalZakatOwed += zakatDue;
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-50 transition-all";
+                row.innerHTML = `
+                    <td class="px-6 py-4"><span class="text-sm font-bold text-slate-900">${year}</span></td>
+                    <td class="px-6 py-4 text-right"><span class="text-sm font-medium text-slate-900">${formatCurrency(netValue, currCode)}</span></td>
+                    <td class="px-6 py-4 text-right"><span class="text-xs font-semibold text-slate-400">${formatCurrency(nisabValue, currCode)}</span></td>
+                    <td class="px-6 py-4 text-right">
+                        <span class="text-sm font-black ${zakatDue > 0 ? 'text-emerald-600' : 'text-slate-200'}">
+                            ${zakatDue > 0 ? formatCurrency(zakatDue, currCode) : '—'}
+                        </span>
+                    </td>
+                `;
+                ledgerBody.appendChild(row);
+            }
+
+            document.getElementById('totalZakat').textContent = formatCurrency(totalZakatOwed, currCode);
+            document.getElementById('currentValue').textContent = formatCurrency(portfolio.reduce((acc, a) => acc + a.amount, 0), currCode);
+            document.getElementById('totalYears').textContent = (endYear - earliestYear + 1) + " yrs";
+            document.getElementById('rateLabel').textContent = `${activeRate === SOLAR_RATE ? 'Solar' : 'Lunar'}: ${(activeRate*100).toFixed(3)}%`;
+        }
+
+        window.onload = () => setLanguage('en');
+    </script>
+</body>
+</html>
